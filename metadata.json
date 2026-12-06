@@ -1,0 +1,6 @@
+{
+  "name": "SafeCampus AI",
+  "description": "Smart Campus Safety & Digital Awareness Platform for college students and university communities.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

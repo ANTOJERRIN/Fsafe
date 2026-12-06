@@ -1,24 +1,20 @@
-# SafeCampus AI — Campus Safety & Digital Awareness Toolkit
+<div align="center">
+<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
+</div>
 
-Built for **REVA University | School of CSE (AIML/AIDS) — Campus Developer Summit 2026** under **09 / Campus Safety and Digital Awareness**.
+# Run and deploy your AI Studio app
 
-## Problem Statement
-Students may encounter suspicious messages, fraudulent internship offers, and difficulty finding reliable safety information. This project provides digital safety awareness tools for students and the university community.
+This contains everything you need to run your app locally.
 
-## Modules Included
-- **Suspicious SMS Analyzer:** Identifies potential scam indicators in sample messages.
-- **Fake Internship Offer Analyzer:** Highlights warning signs in sample internship offers.
-- **Phishing Email Analyzer:** Identifies suspicious patterns in sample emails.
-- **Campus Emergency Information Assistant:** Displays verified emergency contacts and procedures.
-- **Cybersecurity Awareness Quiz Generator:** Generates interactive digital safety quizzes.
+View your app in AI Studio: https://ai.studio/apps/77ff996b-04db-4535-90c8-88594846a7d3
 
-## Tech Stack & Architecture
-- **Frontend:** React, TypeScript, Vite, Tailwind/CSS (`src/`)
-- **Backend / Analysis Engine:** TypeScript server and analyzer (`server.ts`, `server/analyzer.ts`)
-- **Approaches:** NLP, rule-based detection, generative AI workflows, and verified reference data
+## Run Locally
 
-## Getting Started
-1. Clone the repository:
-   ```bash
-   git clone <repository-url>
-   cd <repository-folder>
+**Prerequisites:**  Node.js
+
+
+1. Install dependencies:
+   `npm install`
+2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
+3. Run the app:
+   `npm run dev`
