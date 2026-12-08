@@ -1,0 +1,7 @@
+﻿.python-deps/
+__pycache__/
+.pytest_cache/
+.env
+.env.local
+backend/.env
+.verify-build/

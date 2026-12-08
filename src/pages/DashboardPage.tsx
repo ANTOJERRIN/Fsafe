@@ -16,6 +16,7 @@ interface DashboardPageProps {
   onNavigate: (page: AppPage) => void;
   onClearHistory: () => void;
   onRestoreDemo: () => void;
+  cloudMode: boolean;
 }
 
 function RiskLabel({ level }: { level: RiskLevel }) {
@@ -57,6 +58,7 @@ export default function DashboardPage({
   onNavigate,
   onClearHistory,
   onRestoreDemo,
+  cloudMode,
 }: DashboardPageProps) {
   const hasDemoActivities = activities.some((a) => a.isDemo);
   const hasDemoQuiz = quizAttempts.some((q) => q.isDemo);
@@ -69,7 +71,7 @@ export default function DashboardPage({
   const latestQuiz = quizAttempts[0] ?? null;
 
   const kpis = [
-    { label: 'Total Safety Checks', value: String(totalChecks), sub: showingDemoData ? 'Includes demo data' : 'Saved locally' },
+    { label: 'Total Safety Checks', value: String(totalChecks), sub: showingDemoData ? 'Includes demo data' : cloudMode ? 'Saved to account' : 'Saved locally' },
     { label: 'SMS Analyses', value: String(smsCount), sub: 'Text & link scans' },
     { label: 'Internship Analyses', value: String(internshipCount), sub: 'Offer evaluations' },
     { label: 'Email Analyses', value: String(emailCount), sub: 'Phishing inspections' },
@@ -119,7 +121,7 @@ export default function DashboardPage({
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{showingDemoData ? 'Clear Demo Data' : 'Clear Activity'}</span>
             </button>
-          ) : (
+          ) : !cloudMode ? (
             <button
               type="button"
               onClick={onRestoreDemo}
@@ -128,7 +130,7 @@ export default function DashboardPage({
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Load Demo Data</span>
             </button>
-          )}
+          ) : null}
         </div>
       </div>
 
@@ -232,13 +234,13 @@ export default function DashboardPage({
                 >
                   Run First SMS Check
                 </button>
-                <button
+                {!cloudMode && <button
                   type="button"
                   onClick={onRestoreDemo}
                   className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                 >
                   Load Demo Data
-                </button>
+                </button>}
               </div>
             </div>
           ) : (

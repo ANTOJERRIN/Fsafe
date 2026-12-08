@@ -14,12 +14,16 @@ import type { EmergencyContact } from '../types/safety';
 
 interface EmergencyHelpPageProps {
   contacts: EmergencyContact[];
-  onSaveContacts: (updated: EmergencyContact[]) => void;
+  onSaveContacts: (updated: EmergencyContact[]) => Promise<void>;
+  cloudMode: boolean;
+  loading: boolean;
 }
 
 export default function EmergencyHelpPage({
   contacts,
   onSaveContacts,
+  cloudMode,
+  loading,
 }: EmergencyHelpPageProps) {
   const [editing, setEditing] = useState(false);
   const [draftPhones, setDraftPhones] = useState<Record<string, string>>(() => {
@@ -30,6 +34,21 @@ export default function EmergencyHelpPage({
     return initial;
   });
   const [savedNotice, setSavedNotice] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
+
+  const persist = async (updated: EmergencyContact[]) => {
+    setSaving(true);
+    setSavedNotice(false);
+    setSaveError('');
+    try {
+      await onSaveContacts(updated);
+      setEditing(false);
+      setSavedNotice(true);
+    } catch {
+      setSaveError('Could not save all numbers. Your edits are still here; retry to finish saving.');
+    } finally { setSaving(false); }
+  };
 
   const universityContacts = contacts.filter((c) => c.category === 'university');
   const nationalContacts = contacts.filter((c) => c.category === 'national');
@@ -54,20 +73,16 @@ export default function EmergencyHelpPage({
         isPlaceholder: sanitized.length === 0,
       };
     });
-    onSaveContacts(updated);
-    setEditing(false);
-    setSavedNotice(true);
+    void persist(updated);
   };
 
   const handleResetUniversity = () => {
-    onSaveContacts(DEFAULT_EMERGENCY_CONTACTS);
+    void persist(DEFAULT_EMERGENCY_CONTACTS);
     const resetMap: Record<string, string> = {};
     DEFAULT_EMERGENCY_CONTACTS.forEach((c) => {
       resetMap[c.id] = c.phone;
     });
     setDraftPhones(resetMap);
-    setEditing(false);
-    setSavedNotice(false);
   };
 
   return (
@@ -110,7 +125,7 @@ export default function EmergencyHelpPage({
               University Contacts (Editable Placeholders)
             </h2>
             <p className="text-xs text-slate-500">
-              Official REVA University phone extensions are not pre-filled to avoid inaccurate numbers. Add verified numbers locally for your campus directory.
+              {cloudMode ? 'Your university numbers are saved privately to your account.' : 'Add verified university numbers to save on this browser.'}
             </p>
           </div>
 
@@ -119,6 +134,7 @@ export default function EmergencyHelpPage({
               <button
                 type="button"
                 onClick={handleStartEdit}
+                disabled={loading}
                 className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-[#0B162C] hover:bg-slate-50"
               >
                 <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -129,14 +145,16 @@ export default function EmergencyHelpPage({
                 <button
                   type="button"
                   onClick={handleSave}
+                  disabled={saving}
                   className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
                 >
                   <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Save Locally</span>
+                  <span>{saving ? 'Saving…' : cloudMode ? 'Save to Account' : 'Save Locally'}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setEditing(false)}
+                  disabled={saving}
                   className="inline-flex min-h-[40px] items-center rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                 >
                   Cancel
@@ -144,6 +162,7 @@ export default function EmergencyHelpPage({
                 <button
                   type="button"
                   onClick={handleResetUniversity}
+                  disabled={saving}
                   className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -154,9 +173,11 @@ export default function EmergencyHelpPage({
           </div>
         </div>
 
+        {loading && <p role="status">Waiting for your saved university numbers. If loading fails, reload before editing.</p>}
+        {saveError && <p role="alert" className="text-sm text-red-700">{saveError}</p>}
         {savedNotice && (
           <div className="rounded-lg border border-teal-200 bg-teal-50 px-4 py-2.5 text-xs font-medium text-teal-900">
-            University emergency numbers updated locally in your browser.
+            {cloudMode ? 'University emergency numbers saved to your account.' : 'University emergency numbers saved on this browser.'}
           </div>
         )}
 
@@ -191,6 +212,7 @@ export default function EmergencyHelpPage({
                     <input
                       id={`phone-${contact.id}`}
                       type="tel"
+                      maxLength={40}
                       value={draftPhones[contact.id] ?? ''}
                       onChange={(e) =>
                         setDraftPhones((prev) => ({
@@ -223,6 +245,7 @@ export default function EmergencyHelpPage({
                     <button
                       type="button"
                       onClick={handleStartEdit}
+                      disabled={loading}
                       className="text-xs font-semibold text-[#1D4ED8] hover:underline"
                     >
                       Add Number
