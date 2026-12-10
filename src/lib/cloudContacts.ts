@@ -5,7 +5,7 @@ import { accountRecordId } from './recordId';
 
 export async function loadCloudContacts(userId: string): Promise<EmergencyContact[]> {
   const { data, error } = await requireSupabase().from('emergency_contacts')
-    .select('id,phone').eq('user_id', userId);
+    .select('id,phone').eq('user_id', userId).abortSignal(AbortSignal.timeout(15_000));
   if (error) throw error;
   return Promise.all(DEFAULT_EMERGENCY_CONTACTS.map(async contact => {
     if (contact.category !== 'university') return contact;

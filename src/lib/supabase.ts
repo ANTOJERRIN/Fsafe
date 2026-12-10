@@ -1,15 +1,17 @@
 ﻿import { createClient } from '@supabase/supabase-js';
 
-const url = import.meta.env.VITE_SUPABASE_URL;
-const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+import { readSupabaseConfig } from './supabaseConfig';
+
+const config = readSupabaseConfig(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY);
+export const supabaseConfigError = config.error;
 
 // Null keeps the existing anonymous app usable until a project is configured.
-export const supabase = url && publishableKey && !url.includes('YOUR_PROJECT_REF') && !publishableKey.includes('YOUR_PUBLISHABLE_KEY')
-  ? createClient(url, publishableKey)
+export const supabase = !config.error
+  ? createClient(config.url!, config.key!)
   : null;
 
 export function requireSupabase() {
-  if (!supabase) throw new Error('Configure the Supabase URL and publishable key first.');
+  if (!supabase) throw new Error(supabaseConfigError ?? 'Supabase is not configured.');
   return supabase;
 }
 

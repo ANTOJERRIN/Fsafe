@@ -18,8 +18,8 @@ export async function importLocalHistory(userId: string, activities: ActivityRec
 export async function loadCloudHistory(userId: string) {
   const db = requireSupabase();
   const [activityResult, quizResult] = await Promise.all([
-    db.from('activities').select('id,module,summary,risk_level,created_at').eq('user_id', userId).order('created_at', { ascending: false }).limit(30),
-    db.from('quiz_attempts').select('id,category,difficulty,score,total,created_at').eq('user_id', userId).order('created_at', { ascending: false }).limit(20),
+    db.from('activities').select('id,module,summary,risk_level,created_at').eq('user_id', userId).order('created_at', { ascending: false }).limit(30).abortSignal(AbortSignal.timeout(15_000)),
+    db.from('quiz_attempts').select('id,category,difficulty,score,total,created_at').eq('user_id', userId).order('created_at', { ascending: false }).limit(20).abortSignal(AbortSignal.timeout(15_000)),
   ]);
   if (activityResult.error) throw activityResult.error;
   if (quizResult.error) throw quizResult.error;

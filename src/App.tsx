@@ -5,6 +5,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
+import { supabase } from './lib/supabase';
 import { clearCloudHistory, importLocalHistory, loadCloudHistory, saveCloudActivity, saveCloudQuiz } from './lib/cloudHistory';
 import { loadCloudContacts, saveCloudContacts } from './lib/cloudContacts';
 import { DEFAULT_EMERGENCY_CONTACTS } from './data/sampleData';
@@ -38,6 +39,9 @@ import {
 export default function App() {
   const [currentPage, setCurrentPage] = useState<AppPage>('home');
   const [session, setSession] = useState<Session | null>(null);
+  const [authReady, setAuthReady] = useState(!supabase);
+  const [reloadVersion, setReloadVersion] = useState(0);
+  const historyRequest = useRef(0);
   const [cloudError, setCloudError] = useState('');
   const [importing, setImporting] = useState(false);
   const [importNotice, setImportNotice] = useState('');
@@ -46,6 +50,7 @@ export default function App() {
   const handleSession = useCallback((next: Session | null) => {
     activeUser.current = next?.user.id ?? null;
     setSession(next);
+    setAuthReady(true);
   }, []);
   const userId = session?.user.id ?? null;
   const [activities, setActivities] = useState<ActivityRecord[]>(() => loadActivities());
@@ -55,6 +60,8 @@ export default function App() {
   );
 
   useEffect(() => {
+    let cancelled = false;
+    const request = ++historyRequest.current;
     activeUser.current = userId;
     setCloudError('');
     setImportNotice('');
@@ -70,24 +77,27 @@ export default function App() {
     setEmergencyContacts(DEFAULT_EMERGENCY_CONTACTS);
     setContactsLoading(true);
     void loadCloudContacts(userId).then(contacts => {
-      if (activeUser.current === userId) { setEmergencyContacts(contacts); setContactsLoading(false); }
+      if (!cancelled && activeUser.current === userId) { setEmergencyContacts(contacts); setContactsLoading(false); }
     }).catch(() => {
-      if (activeUser.current === userId) setCloudError('Could not load saved contacts. Try reloading before editing them.');
+      if (!cancelled && activeUser.current === userId) setCloudError('Could not load saved contacts. Retry before editing them.');
     });
     loadCloudHistory(userId).then(data => {
-      if (activeUser.current === userId) { setActivities(data.activities); setQuizAttempts(data.quizAttempts); }
+      if (!cancelled && request === historyRequest.current && activeUser.current === userId) { setActivities(data.activities); setQuizAttempts(data.quizAttempts); }
     }).catch(() => {
-      if (activeUser.current === userId) setCloudError('Could not load account history. Check your connection and database setup.');
+      if (!cancelled && request === historyRequest.current && activeUser.current === userId) setCloudError('Could not load account history. Check your connection and retry.');
     });
-    return () => { activeUser.current = null; };
-  }, [userId]);
+    return () => { cancelled = true; activeUser.current = null; };
+  }, [userId, reloadVersion]);
 
   const refreshCloud = async (id: string) => {
+    if (activeUser.current !== id) return;
+    const request = ++historyRequest.current;
     const data = await loadCloudHistory(id);
-    if (activeUser.current === id) { setActivities(data.activities); setQuizAttempts(data.quizAttempts); setCloudError(''); }
+    if (activeUser.current === id && request === historyRequest.current) { setActivities(data.activities); setQuizAttempts(data.quizAttempts); }
   };
 
   const handleRecordActivity = (record: ActivityRecord) => {
+    if (!authReady || activeUser.current !== userId) return;
     if (userId) {
       void saveCloudActivity(userId, record).then(() => refreshCloud(userId)).catch(() => {
         if (activeUser.current === userId) setCloudError('The check completed, but its history could not be saved to your account.');
@@ -100,6 +110,7 @@ export default function App() {
   };
 
   const handleSaveQuizAttempt = (attempt: QuizAttempt) => {
+    if (!authReady || activeUser.current !== userId) return;
     if (userId) {
       void saveCloudQuiz(userId, attempt).then(() => refreshCloud(userId)).catch(() => {
         if (activeUser.current === userId) setCloudError('The quiz completed, but its score could not be saved to your account.');
@@ -157,14 +168,15 @@ export default function App() {
     <div className="flex min-h-screen flex-col bg-[#F5F8FD] text-[#0B162C]">
       <Navbar currentPage={currentPage} onNavigate={setCurrentPage} />
       <AccountPanel onSession={handleSession} />
-      {cloudError && <div role="alert" className="bg-amber-100 px-4 py-3 text-center text-sm text-amber-950">{cloudError}</div>}
+      {cloudError && <div role="alert" className="bg-amber-100 px-4 py-3 text-center text-sm text-amber-950">{cloudError} <button type="button" onClick={() => setReloadVersion(value => value + 1)} className="ml-2 underline">Retry loading account data</button></div>}
       {userId && currentPage === 'dashboard' && <div className="mx-auto w-full max-w-7xl px-4 pt-5 text-sm">
         <p>Import this browser’s safety checks and quiz scores into your account. Only generic summaries and scores are uploaded.</p>
         <button disabled={importing} onClick={handleImport} className="mt-2 rounded-lg bg-blue-700 px-4 py-2 font-semibold text-white disabled:opacity-50">{importing ? 'Importing…' : 'Import local history'}</button>
         {importNotice && <p role="status" className="mt-2">{importNotice}</p>}
       </div>}
 
-      <main className="flex-1">
+      {!authReady && <p role="status" className="px-4 py-8 text-center">Restoring your account…</p>}
+      <main key={userId ?? 'guest'} className="flex-1" hidden={!authReady} inert={!authReady}>
         {currentPage === 'home' && <LandingPage onNavigate={setCurrentPage} />}
         {currentPage === 'dashboard' && (
           <DashboardPage

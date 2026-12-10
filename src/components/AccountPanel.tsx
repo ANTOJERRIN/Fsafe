@@ -1,6 +1,6 @@
 ﻿import { useEffect, useState, type FormEvent } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { signIn, signOut, signUp, supabase } from '../lib/supabase';
+import { signIn, signOut, signUp, supabase, supabaseConfigError } from '../lib/supabase';
 
 export default function AccountPanel({ onSession }: { onSession: (session: Session | null) => void }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -94,7 +94,7 @@ export default function AccountPanel({ onSession }: { onSession: (session: Sessi
         <button type="button" onClick={() => setOpen(!open)} className="rounded-lg border border-slate-300 px-3 py-1.5 font-semibold text-blue-700" aria-expanded={open}>{open ? 'Close' : 'Account'}</button>
       </div>
       {open && <div className="mt-3 max-w-md space-y-3">
-        {!supabase ? <p role="status">Supabase is not configured. Check the local environment settings.</p> : recovering || resetRequested ? <form onSubmit={resetPassword} className="space-y-3">
+        {!supabase ? <p role="status">{supabaseConfigError}</p> : recovering || resetRequested ? <form onSubmit={resetPassword} className="space-y-3">
           {recovering ? <label className="block text-sm">New password<input className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" type="password" autoComplete="new-password" required minLength={6} value={password} onChange={e => setPassword(e.target.value)} /></label> : <label className="block text-sm">Email<input className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></label>}
           <div className="flex items-center gap-3"><button disabled={busy} className="rounded-lg bg-blue-700 px-4 py-2 font-semibold text-white">{busy ? 'Please wait…' : recovering ? 'Update password' : 'Send reset link'}</button>{!recovering && <button type="button" className="text-sm text-blue-700 underline" onClick={() => { setResetRequested(false); setMessage(''); }}>Back to sign in</button>}</div>
         </form> : session ? <button disabled={busy} onClick={logout} className="rounded-lg bg-slate-900 px-4 py-2 font-semibold text-white">Sign out</button> :
